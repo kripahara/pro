@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AGRINEX — Smart Farm Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{--accent:#2fb48f;--accent2:#1f8b6f}
+  body{font-family:Roboto,Arial,sans-serif;margin:0;background:#f3f7f8;color:#123}
+  header{display:flex;align-items:center;justify-content:center;padding:14px;background:linear-gradient(90deg,#4facfe,#00f2fe);color:#fff;position:relative}
+  header h1{font-family:'Pacifico',cursive;margin:0;font-size:26px}
+  #backBtn{position:absolute;left:12px;background:rgba(255,255,255,0.14);border:none;color:#fff;padding:8px 10px;border-radius:8px;cursor:pointer;display:none}
+  .wrap{max-width:920px;margin:18px auto;padding:16px;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(10,30,40,0.06)}
+  label{display:block;margin:8px 0 6px;font-weight:700}
+  select,input,button,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #d7e7ea;margin-bottom:10px;font-size:14px}
+  button{background:var(--accent);color:#fff;border:none;cursor:pointer;font-weight:700}
+  .muted{color:#567;font-size:13px}
+  .row{display:flex;gap:10px}
+  .col{flex:1}
+  .card{background:#f7fff8;padding:14px;border-radius:10px;border:1px solid #d9efe2;margin-top:12px}
+  .weather{background:#eef6ff;padding:10px;border-radius:8px;border:1px solid #cfe8ff;margin-bottom:10px}
+  .mic{width:44px;border-radius:8px;background:#ffd166;border:none;cursor:pointer}
+  .helpBtn{background:#25D366;color:#fff;border:none;padding:10px;border-radius:10px;cursor:pointer}
+  footer{text-align:center;color:#666;margin-top:14px;font-size:13px}
+  .small{font-size:13px;color:#456}
+  .spinner{display:inline-block;width:16px;height:16px;border:3px solid rgba(0,0,0,0.08);border-top-color:var(--accent);border-radius:50%;animation:rot .8s linear infinite}
+  @keyframes rot{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <button id="backBtn">←</button>
+  <h1>🌾 AGRINEX</h1>
+</header>
+
+<div class="wrap">
+  <!-- PAGE 1 -->
+  <section id="page1" class="page">
+    <label id="lblLang">Select language</label>
+    <select id="lang"><option value="en">English</option><option value="ta">தமிழ்</option></select>
+
+    <label id="lblScan">Upload crop photo (optional)</label>
+    <input id="imgFile" type="file" accept="image/*">
+    <div class="small muted" id="scanInfo">Image will be sent to server for AI vision analysis (keeps API key on server).</div>
+
+    <div style="display:flex;gap:10px">
+      <button id="btnTo2">Next</button>
+    </div>
+  </section>
+
+  <!-- PAGE 2 -->
+  <section id="page2" class="page" style="display:none">
+    <label id="lblAction">Choose action</label>
+    <select id="action"><option value="prediction">Prediction</option><option value="suggestion">Suggestion</option></select>
+    <div style="display:flex;gap:10px">
+      <button id="btnTo3">Next</button>
+      <button id="btnBack2" style="background:#ccc;color:#000">Back</button>
+    </div>
+  </section>
+
+  <!-- PAGE 3 -->
+  <section id="page3" class="page" style="display:none">
+    <div class="row">
+      <div class="col">
+        <label id="lblState">State</label>
+        <div style="display:flex;gap:8px">
+          <select id="state"></select>
+          <button class="mic" data-field="state" title="Voice state">🎤</button>
+        </div>
+      </div>
+      <div class="col">
+        <label id="lblSeason">Season</label>
+        <div style="display:flex;gap:8px">
+          <select id="season"></select>
+          <button class="mic" data-field="season" title="Voice season">🎤</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col">
+        <label id="lblCrop">Crop</label>
+        <div style="display:flex;gap:8px">
+          <select id="crop"></select>
+          <button class="mic" data-field="crop" title="Voice crop">🎤</button>
+        </div>
+      </div>
+      <div class="col">
+        <label id="lblSoil">Soil type</label>
+        <div style="display:flex;gap:8px">
+          <select id="soil"><option>Alluvial</option><option>Black (Regur)</option><option>Red</option><option>Lateritic</option></select>
+          <button class="mic" data-field="soil" title="Voice soil">🎤</button>
+        </div>
+      </div>
+    </div>
+
+    <label id="lblArea">Field area (ha)</label>
+    <input id="area" type="number" step="0.1" min="0.1" value="1">
+
+    <div id="weather" class="weather">Weather: —</div>
+
+    <div style="display:flex;gap:10px">
+      <button id="btnTo4">Next</button>
+      <button id="btnBack3" style="background:#ccc;color:#000">Back</button>
+    </div>
+  </section>
+
+  <!-- PAGE 4 -->
+  <section id="page4" class="page" style="display:none">
+    <div id="result" class="card"></div>
+
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button id="btnSpeak" style="background:#ff8a65">🔊 Read</button>
+      <button id="btnHelp" class="helpBtn">💬 WhatsApp Help</button>
+      <button id="btnRestart" style="background:#666">Restart</button>
+    </div>
+    <div class="small muted" style="margin-top:8px" id="supportNote">Support will open WhatsApp to a help number.</div>
+  </section>
+</div>
+
+<footer>AGRINEX • Vision & Voice • Live Weather • Farmer Support</footer>
+
+<script>
+/* ---------- content strings (EN/TA) ---------- */
+const STR = {
+  en: {
+    selectLang:"Select language", upload:"Upload crop photo (optional)", action:"Choose action", state:"State",
+    season:"Season", crop:"Crop", soil:"Soil type", area:"Field area (ha)", weather:"Weather", next:"Next",
+    back:"Back", read:"Read", help:"WhatsApp Help", scanInfo:"Image will be sent to server for AI analysis.",
+    aiAnalysis:"AI Image Analysis", suggested:"Suggested Crops", fertilizer:"Fertilizer recommendation",
+    pest:"Pest risk", market:"Market price (est)"
+  },
+  ta: {
+    selectLang:"மொழியை தேர்ந்தெடுக்கவும்", upload:"பயிர் படம் பதிவேற்று (விருப்ப)", action:"செயலை தேர்வு செய்க", state:"மாநிலம்",
+    season:"பருவம்", crop:"பயிர்", soil:"மண் வகை", area:"நிலப்பரப்பு (ha)", weather:"வானிலை", next:"அடுத்து",
+    back:"பின்", read:"படித்தெடு", help:"வாட்ஸ்அப் உதவி", scanInfo:"படம் APIக்கு அனுப்பப்படும் (ரகசியம் பாதுகாக்கப்படும்).",
+    aiAnalysis:"AI பட பகுப்பு", suggested:"பரிந்துரைக்கப்படும் பயிர்கள்", fertilizer:"உரை பரிந்துரை",
+    pest:"பூச்சி ஆபத்து", market:"சந்தை விலை (மதிப்பீடு)"
+  }
+};
+
+/* ---------- small datasets ---------- */
+const STATES = {
+  "Tamil Nadu":["Rice","Sugarcane","Groundnut","Maize","Millets","Cotton","Banana","Turmeric","Pulses","Oilseeds"],
+  "Karnataka":["Rice","Ragi","Maize","Sugarcane","Turmeric","Cotton","Jowar","Pulses","Groundnut","Tobacco"],
+  "Kerala":["Rice","Coconut","Banana","Pepper","Cashew","Rubber","Pineapple","Arecanut","Vegetables","Tapioca"],
+  "Odisha":["Rice","Maize","Groundnut","Pulses","Sesame","Sunflower","Cotton","Sugarcane","Vegetables","Millets"]
+};
+const SEASONS = ["Kharif","Rabi","Summer","Winter"];
+const COORD = { "Tamil Nadu":{lat:11.1271,lon:78.6569},"Karnataka":{lat:15.3173,lon:75.7139},"Kerala":{lat:10.8505,lon:76.2711},"Odisha":{lat:20.9517,lon:85.0985} };
+
+/* ---------- elements ---------- */
+const el = id => document.getElementById(id);
+const pages = {p1:el('page1'), p2:el('page2'), p3:el('page3'), p4:el('page4')};
+const lang = el('lang'), imgFile = el('imgFile'), action = el('action');
+const stateSel = el('state'), seasonSel = el('season'), cropSel = el('crop'), soilSel = el('soil'), area = el('area');
+const weatherBox = el('weather'), result = el('result');
+const btnHelp = el('btnHelp');
+
+/* ---------- navigation ---------- */
+let page = 1;
+function show(n){
+  Object.values(pages).forEach((pg,i)=>pg.style.display = (i+1===n)?'block':'none');
+  el('backBtn').style.display = n>1 ? 'inline-block' : 'none';
+  page = n;
+}
+el('btnTo2').onclick = ()=> { show(2); applyLang(); };
+el('btnBack2').onclick = ()=> show(1);
+el('btnTo3').onclick = ()=> { preparePage3(); show(3); };
+el('btnBack3').onclick = ()=> show(2);
+el('btnTo4').onclick = async ()=> { show(4); await generate(); };
+el('btnRestart').onclick = ()=> location.reload();
+
+/* ---------- language application ---------- */
+function applyLang(){
+  const L = STR[lang.value] || STR.en;
+  el('lblLang').innerText = L.selectLang;
+  el('lblScan').innerText = L.upload;
+  el('scanInfo').innerText = L.scanInfo || '';
+  el('lblAction').innerText = L.action;
+  el('lblState').innerText = L.state;
+  el('lblSeason').innerText = L.season;
+  el('lblCrop').innerText = L.crop;
+  el('lblSoil').innerText = L.soil;
+  el('lblArea').innerText = L.area;
+  el('btnTo2').innerText = L.next;
+  el('btnTo3').innerText = L.next;
+  el('btnTo4').innerText = L.next;
+  el('btnBack2').innerText = L.back;
+  el('btnBack3').innerText = L.back;
+  el('btnRestart').innerText = L.back;
+  el('btnSpeak').innerText = '🔊 ' + (L.read || 'Read');
+  btnHelp.innerText = '💬 ' + (L.help || 'Help');
+}
+lang.addEventListener('change', applyLang);
+applyLang();
+
+/* ---------- populate page3 ---------- */
+function preparePage3(){
+  stateSel.innerHTML = '';
+  Object.keys(STATES).forEach(s=> stateSel.add(new Option(s,s)));
+  seasonSel.innerHTML = '';
+  SEASONS.forEach(s=> seasonSel.add(new Option(s,s)));
+  stateSel.value = Object.keys(STATES)[0];
+  populateCrops();
+  fetchWeather();
+}
+stateSel.addEventListener('change', ()=> { populateCrops(); fetchWeather(); });
+function populateCrops(){
+  cropSel.innerHTML = '';
+  (STATES[stateSel.value] || []).forEach(c=> cropSel.add(new Option(c,c)));
+}
+
+/* ---------- fetch weather per state (Open-Meteo, no key) ---------- */
+async function fetchWeather(){
+  weatherBox.innerHTML = '<span class="spinner"></span> ' + ((STR[lang.value]||STR.en).weather || 'Weather') + ' fetching...';
+  const st = stateSel.value;
+  if(!COORD[st]) { weatherBox.innerText = 'Weather: N/A'; return; }
+  const {lat,lon} = COORD[st];
+  try{
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`);
+    const j = await r.json();
+    const w = j.current_weather;
+    weatherBox.innerText = `${(STR[lang.value]||STR.en).weather}: ${w.temperature}°C • Wind ${w.windspeed} km/h`;
+  } catch(e){
+    weatherBox.innerText = 'Weather unavailable';
+  }
+}
+
+/* ---------- ChatGPT Vision image analysis (calls your server) ---------- */
+async function analyzeImage(file){
+  if(!file) return null;
+  const fd = new FormData(); fd.append('image', file);
+  try{
+    const res = await fetch('/api/analyze', { method:'POST', body: fd });
+    if(!res.ok) throw new Error('analysis failed');
+    const j = await res.json();
+    return j.analysis || j.result || null;
+  } catch(e){
+    console.error(e); return null;
+  }
+}
+
+/* ---------- main generate function: combine vision + prediction + market + pest ---------- */
+async function generate(){
+  result.innerHTML = '<div class="muted"><span class="spinner"></span> Processing...</div>';
+  const file = imgFile.files[0];
+  const vision = await analyzeImage(file);
+  const st = stateSel.value, c = cropSel.value, s = seasonSel.value, soil = soilSel.value, a = Number(area.value)||1;
+  const baseMap = {Rice:3000,Maize:2800,Groundnut:1200,Sugarcane:90000};
+  const base = baseMap[c] || 1500;
+  const soilF = soil.includes('Black')?1.1: soil.includes('Alluvial')?1.05:0.92;
+  const seasonF = s.includes('Kharif')?1.08: s.includes('Rabi')?0.95:1.0;
+  const est = Math.round(base * soilF * seasonF);
+  const conf = Math.min(98, Math.round(50 + (soilF-1)*40 + (seasonF-1)*30));
+  const pest = weatherBox.innerText.includes('Wind') ? (lang.value==='ta'?'பூச்சி அபாயம்: மிதமானது':'Pest risk: Moderate') : (lang.value==='ta'?'பூச்சி அபாயம்: குறைவு':'Pest risk: Low');
+  const market = await mockMarket(c);
+
+  let html = '';
+  if(vision) html += `<p><strong>${(STR[lang.value]||STR.en).aiAnalysis}:</strong><br>${escapeHtml(vision)}</p>`;
+  if(action.value === 'suggestion'){
+    const opts = (STATES[st]||[]).slice(0,2);
+    html += `<h3>${(STR[lang.value]||STR.en).suggested}:</h3><ul>${opts.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+    html += `<p><strong>${(STR[lang.value]||STR.en).fertilizer}:</strong> ${(STR[lang.value]||STR.en).fertilizer}</p>`;
+  } else {
+    html += `<h3>${(STR[lang.value]||STR.en).results || 'Results'}</h3>`;
+    html += `<p><strong>Crop:</strong> ${c}</p>`;
+    html += `<p><strong>${(STR[lang.value]||STR.en).estYield || 'Estimated yield'}:</strong> ${est} kg/ha</p>`;
+    html += `<p><strong>${(STR[lang.value]||STR.en).conf || 'Confidence'}:</strong> ${conf}%</p>`;
+    html += `<p><strong>${(STR[lang.value]||STR.en).fertilizer}:</strong> ${fertFor(c)}</p>`;
+    html += `<p><strong>${(STR[lang.value]||STR.en).pest}:</strong> ${pest}</p>`;
+    html += `<p><strong>${(STR[lang.value]||STR.en).market}:</strong> ${market.trend}, ₹${market.price}/kg</p>`;
+  }
+  result.innerHTML = html;
+}
+
+/* ---------- mock market (placeholder) ---------- */
+function mockMarket(crop){
+  const trends = ['Rising','Stable','Falling'];
+  return { trend: trends[Math.floor(Math.random()*trends.length)], price: (Math.random()*20+30).toFixed(2) };
+}
+function fertFor(c){
+  if(c==='Rice') return lang.value==='ta'?'Urea பிரிவு + P,K':'Split Urea + P & K';
+  if(c==='Groundnut') return lang.value==='ta'?'பொடியாக பொட்டாஸ்' : 'Potash rich';
+  return lang.value==='ta'?'சமநிலை NPK':'Balanced N-P-K';
+}
+
+/* ---------- helper: escape html ---------- */
+function escapeHtml(s){ if(!s) return ''; return String(s).replace(/[&<>"']/g,c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- WhatsApp support ---------- */
+const SUPPORT_NUM = '918428293551'; // Replace with real number
+btnHelp.onclick = ()=> {
+  const msg = encodeURIComponent(lang.value==='ta' ? 'விவசாய உதவி தேவை - AGRINEX' : 'Need farming assistance - AGRINEX');
+  window.open(`https://wa.me/${SUPPORT_NUM}?text=${msg}`, '_blank');
+};
+
+/* ---------- text-to-speech ---------- */
+el('btnSpeak').onclick = ()=> {
+  const text = result.innerText || (lang.value==='ta'?'முடிவுகள் இல்லை':'No results');
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang.value==='ta' ? 'ta-IN' : 'en-US';
+  speechSynthesis.speak(u);
+};
+
+/* ---------- Voice recognition for fields & navigation ---------- */
+if('webkitSpeechRecognition' in window || 'SpeechRecognition' in window){
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  document.querySelectorAll('.mic').forEach(btn=>{
+    btn.onclick = ()=>{
+      const f = btn.dataset.field;
+      const r = new Rec();
+      r.lang = lang.value==='ta' ? 'ta-IN' : 'en-IN';
+      r.interimResults = false; r.maxAlternatives = 1;
+      r.onresult = e => {
+        const text = e.results[0][0].transcript.trim().toLowerCase();
+        fillFieldFromSpeech(f, text);
+      };
+      r.onerror = ()=> speak(lang.value==='ta'?STR.ta.tryAgain:STR.en.tryAgain);
+      r.start();
+    };
+  });
+}
+function fillFieldFromSpeech(field, text){
+  if(field==='state'){
+    const m = Object.keys(STATES).find(s=>s.toLowerCase().includes(text));
+    if(m){ stateSel.value = m; populateCrops(); fetchWeather(); return; }
+  }
+  if(field==='season'){
+    const m = SEASONS.find(s=>s.toLowerCase().includes(text));
+    if(m){ seasonSel.value = m; return; }
+  }
+  if(field==='crop'){
+    const m = (STATES[stateSel.value]||[]).find(c=>c.toLowerCase().includes(text));
+    if(m){ cropSel.value = m; return; }
+  }
+  if(field==='soil'){
+    const opts = ["alluvial","black","red","lateritic"];
+    const m = opts.find(o=>text.includes(o));
+    if(m) { soilSel.value = opts.map(s=>s[0].toUpperCase()+s.slice(1)).find(x=>x.toLowerCase().includes(m)); return; }
+  }
+  speak(lang.value==='ta'?STR.ta.tryAgain:STR.en.tryAgain);
+}
+
+/* ---------- initialize ---------- */
+(function init(){
+  applyLang();
+  // set defaults
+  stateSel.innerHTML = ''; Object.keys(STATES).forEach(s=> stateSel.add(new Option(s,s)));
+  seasonSel.innerHTML = ''; SEASONS.forEach(s=> seasonSel.add(new Option(s,s)));
+  stateSel.value = Object.keys(STATES)[0];
+  populateCrops();
+  fetchWeather();
+})();
+</script>
+</body>
+</html>
